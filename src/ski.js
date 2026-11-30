@@ -1,4 +1,4 @@
-import { STATIONS } from './stations.js';
+import { STATIONS, camLabel, stationCams } from './stations.js';
 import {
   dailyLabel,
   formatHour,
@@ -148,9 +148,51 @@ function skiCard(station, forecast, units) {
   </article>`;
 }
 
+/* ————— Webcams ————— */
+
+function webcamsView(station, images) {
+  const players = stationCams(station);
+  const names = players.map(camLabel);
+  const items = players.length
+    ? players.map((url, i) => {
+      const name = names.filter((n) => n === names[i]).length > 1 ? `${names[i]} ${i + 1}` : names[i];
+      return `<figure class="webcam">
+        <div class="webcam__frame">
+          <iframe src="${escapeHtml(url)}" title="Webcam ${escapeHtml(station.name)} : ${escapeHtml(name)}"
+            loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+        <figcaption>${escapeHtml(name)}</figcaption>
+      </figure>`;
+    })
+    : images.map((cam) => `<figure class="webcam">
+        <a class="webcam__frame" href="${escapeHtml(cam.image)}" target="_blank" rel="noreferrer">
+          <img src="${escapeHtml(cam.thumb)}" alt="Webcam ${escapeHtml(station.name)} : ${escapeHtml(cam.title)}" loading="lazy" referrerpolicy="no-referrer">
+        </a>
+        <figcaption>${escapeHtml(cam.title)} <small>· ${camAge(cam.date)}</small></figcaption>
+      </figure>`);
+
+  return `<section class="panel" aria-labelledby="ski-cams-title">
+    <div class="panel__head">
+      <h2 id="ski-cams-title">Webcams</h2>
+      ${webcamLink(station)}
+    </div>
+    ${items.length
+      ? `<div class="webcams">${items.join('')}</div>`
+      : '<p class="panel__empty">Pas de webcam intégrable pour cette station : ouvrez la page webcams ci-dessus.</p>'}
+  </section>`;
+}
+
+function camAge(iso) {
+  const hours = (Date.now() - Date.parse(iso)) / 3_600_000;
+  if (!Number.isFinite(hours)) return '';
+  if (hours < 1) return 'il y a moins d’une heure';
+  if (hours < 48) return `il y a ${Math.round(hours)} h`;
+  return `il y a ${Math.round(hours / 24)} jours`;
+}
+
 /* ————— Détail d’une station ————— */
 
-export function skiStationView({ station, data, units }) {
+export function skiStationView({ station, data, images = [], units }) {
   const [base, top] = data;
   const current = top.current ?? {};
   const info = getWeather(current.weather_code);
@@ -184,8 +226,9 @@ export function skiStationView({ station, data, units }) {
       <span class="hero__dot" aria-hidden="true"></span>
       <span>En bas (${station.base} m) <strong>${formatTemp(num(base.current?.temperature_2m), units)}</strong></span>
     </p>
-    <p class="ski-actions">${webcamLink(station)}</p>
   </section>
+
+  ${webcamsView(station, images)}
 
   <section class="stats" aria-label="Conditions de ski">
     ${statCard({

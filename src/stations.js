@@ -43,6 +43,38 @@ export const STATIONS = [
 ].map(([id, name, area, latitude, longitude, base, top, webcams, npy]) =>
   Object.freeze({ id, name, area, latitude, longitude, base, top, webcams, npy }));
 
+// Lecteurs officiels intégrables (repris des pages webcams N'PY et des sites des stations).
+const SK = (path) => `https://www.skaping.com/${path}`;
+const VE = (name) => `https://www.vision-environnement.com/live/player/${name}.php`;
+const VS = (path, ids) => ids.map((id) => `https://pv.viewsurf.com/${path}?i=${id}`);
+const CAMS = {
+  cauterets: ['cauterets/cirque-du-lys/panorama', 'cauterets/les-cretes/panoramique', 'cauterets/village/casino', 'cauterets/pontdespagne/video'].map(SK),
+  gourette: ['gourette-cirque0', 'gourette-snowkfe0', 'gourette30', 'gourette40', 'gourette50'].map(VE),
+  'grand-tourmalet': ['grandtourmalet/coldutourmalet', 'grandtourmalet/lamongie4termes', 'grandtourmalet/lamongievillage', 'grandtourmalet/laquette', 'grandtourmalet/baregestourmalet', 'grandtourmalet/liaison/video', 'grandtourmalet/lamongiepourteilh/video', 'grandtourmalet/baregeslienz/video', 'grandtourmalet/baregestournaboup/video'].map(SK),
+  'pierre-saint-martin': ['psm-en0', 'psm-fn0', 'psm-ha0', 'psm-p0', 'psm-palombiere0', 'lpsm-airbag0'].map(VE),
+  'luz-ardiden': ['luz-ardiden/sommet-aulian', 'luz-ardiden/aulian', 'luz-ardiden/caperette', 'luz-ardiden/pourtere', 'luz-ardiden/snowpark'].map(SK),
+  peyragudes: ['peyragudes/belvedere', 'peyragudes/cap-de-pales', 'peyragudes/les-agudes', 'peyragudes/peyresourde', 'peyragudes/privilege', 'peyragudes/serias', 'peyragudes/serre-doumenge', 'loudenvielle/tour-de-genos'].map(SK),
+  'piau-engaly': [
+    ...VS('448/Piau-Engaly-2200m', ['MjkyNjo', 'MjkyODo', 'MjkzMDo', 'MjkzMjo', 'Mzg0Njo']),
+    ...VS('1630/Piau-Engaly-1850m', ['NjMxODo', 'NjMyMDo', 'NjMyMjo', 'NjMyNDo', 'NjMyNjo', 'NjMyODo']),
+  ],
+  hautacam: ['https://pv.viewsurf.com/898/Hautacam-Tremassel', 'https://pv.viewsurf.com/930/Hautacam-Cardouet'],
+  beille: VS('1698/Vallees-d-Ax-Plateau-de-Beille', ['NjU2NDo', 'NjU2Njo', 'NjU3Mjo', 'NjU3NDo', 'NjU3Njo', 'NjU3ODo']),
+  artouste: [VE('artouste0')],
+};
+
+export function stationCams(station) {
+  return CAMS[station.id] ?? [];
+}
+
+/** Nom lisible d'une webcam à partir de l'URL de son lecteur. */
+export function camLabel(url) {
+  const { pathname } = new URL(url);
+  const parts = pathname.split('/').filter((part) => part && part !== 'video' && part !== 'live' && part !== 'player');
+  const last = parts.at(-1).replace(/\.php$/, '').replace(/0$/, '');
+  return decodeURIComponent(last).replace(/[-_]+/g, ' ');
+}
+
 export function findStation(id) {
   return STATIONS.find((station) => station.id === id) ?? null;
 }

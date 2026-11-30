@@ -21,3 +21,13 @@ test('stations : ids uniques, altitudes cohérentes, 7 N’PY', () => {
   for (const s of STATIONS) assert.ok(s.base < s.top && s.latitude > 42.3 && s.latitude < 43.1, s.id);
   assert.equal(STATIONS.filter((s) => s.npy).length, 7);
 });
+
+test('lecture des webcams skiinfo', async () => {
+  const { parseWebcams } = await import('../functions/api/webcams.js');
+  const img = '<img src="https://ots-webcams.s3.amazonaws.com/1864/24463/2026-11-30_1534/la.jpg" alt="L&#x27;arrivée" loading="lazy"/>';
+  const cams = parseWebcams(img + img);
+  assert.equal(cams.length, 1);
+  assert.equal(cams[0].image, 'https://ots-webcams.s3.amazonaws.com/1864/24463/2026-11-30_1534/xl.jpg');
+  assert.equal(cams[0].title, 'L\'arrivée');
+  assert.equal(cams[0].date, '2026-11-30T15:34:00Z');
+});

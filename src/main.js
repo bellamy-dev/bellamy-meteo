@@ -10,7 +10,7 @@ import {
 } from './weather.js';
 import { initScene, updateScene } from './scene.js';
 import { chevronRightIcon, starIcon } from './icons.js';
-import { findStation } from './stations.js';
+import { findStation, stationCams } from './stations.js';
 import { skiListView, skiStationView } from './ski.js';
 import {
   errorView,
@@ -166,12 +166,16 @@ async function loadSki(id) {
   showSkeleton();
 
   try {
-    const data = await api.getSki(station?.id);
+    // Les images skiinfo sont un bonus : leur échec ne bloque pas la page.
+    const [data, images] = await Promise.all([
+      api.getSki(station?.id),
+      station && stationCams(station).length === 0 ? api.getWebcams(station.id).catch(() => []) : [],
+    ]);
     if (token !== state.loadToken) return;
     if (!Array.isArray(data) || data.length === 0) {
       throw new api.ApiError('Les données ski reçues sont incomplètes.', 502);
     }
-    state.ski = { station, data };
+    state.ski = { station, data, images: Array.isArray(images) ? images : [] };
     state.loading = false;
     render({ animate: true });
     if (station) updateScene(data[1]);
@@ -367,9 +371,9 @@ function render({ animate = false } = {}) {
 }
 
 function skiHtml() {
-  const { station, data } = state.ski;
+  const { station, data, images } = state.ski;
   return station
-    ? skiStationView({ station, data, units: state.units })
+    ? skiStationView({ station, data, images, units: state.units })
     : skiListView({ data, filter: state.skiFilter, units: state.units });
 }
 

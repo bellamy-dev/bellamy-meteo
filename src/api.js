@@ -81,3 +81,7 @@ export function removeCity(id) {
 export function getSki(station) {
   return request(station ? `/api/ski?station=${encodeURIComponent(station)}` : '/api/ski');
 }
+
+export function getWebcams(station) {
+  return request(`/api/webcams?station=${encodeURIComponent(station)}`);
+}

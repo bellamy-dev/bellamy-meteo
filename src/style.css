@@ -2773,10 +2773,6 @@ a.units__button {
   color: inherit;
 }
 
-.ski-actions {
-  margin: 16px 0 0;
-}
-
 .ski-days {
   display: grid;
 }
@@ -2812,4 +2808,42 @@ a.units__button {
   }
   .ski-day__wind,
   .ski-day__temp { display: none; }
+}
+
+.webcams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+
+.webcam {
+  margin: 0;
+}
+
+.webcam__frame {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.webcam__frame iframe,
+.webcam__frame img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+.webcam figcaption {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.webcam figcaption small {
+  color: var(--faint);
+  text-transform: none;
 }

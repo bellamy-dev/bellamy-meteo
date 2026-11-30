@@ -10,6 +10,8 @@ import {
 } from './weather.js';
 import { initScene, updateScene } from './scene.js';
 import { chevronRightIcon, starIcon } from './icons.js';
+import { findStation } from './stations.js';
+import { skiListView, skiStationView } from './ski.js';
 import {
   errorView,
   escapeHtml,
@@ -59,6 +61,9 @@ const state = {
   hasLoadedOnce: false,
   loadToken: 0,
   userNavToken: 0,
+  view: 'weather',
+  ski: null,
+  skiFilter: 'all',
 };
 
 const searchState = {
@@ -86,6 +91,11 @@ function init() {
   updateNetworkStatus();
   loadFavorites();
 
+  if (location.hash.startsWith('#ski')) {
+    route();
+    return;
+  }
+
   const saved = readSavedPlace();
   if (saved) {
     loadPlace(saved, { initial: true });
@@ -112,6 +122,67 @@ function bindEvents() {
   document.addEventListener('click', handleDocumentClick);
   window.addEventListener('offline', updateNetworkStatus);
   window.addEventListener('online', handleOnline);
+  window.addEventListener('hashchange', route);
+}
+
+/* ————— Ski ————— */
+
+function route() {
+  const [section, id] = location.hash.slice(1).split('/');
+  syncNav(section === 'ski');
+  if (section === 'ski') {
+    loadSki(id || null);
+  } else if (state.view !== 'weather' || !state.weather) {
+    state.view = 'weather';
+    if (state.weather) {
+      render({ animate: true });
+      updateScene(state.weather);
+    } else {
+      loadPlace(state.lastAttempt || readSavedPlace() || DEFAULT_PLACE);
+    }
+  }
+}
+
+function syncNav(ski) {
+  document.querySelectorAll('[data-nav]').forEach((link) => {
+    const active = (link.dataset.nav === 'ski') === ski;
+    link.classList.toggle('is-active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+}
+
+async function loadSki(id) {
+  const station = id ? findStation(id) : null;
+  if (id && !station) {
+    location.hash = '#ski';
+    return;
+  }
+
+  const token = ++state.loadToken;
+  state.view = 'ski';
+  state.loading = true;
+  state.error = null;
+  showSkeleton();
+
+  try {
+    const data = await api.getSki(station?.id);
+    if (token !== state.loadToken) return;
+    if (!Array.isArray(data) || data.length === 0) {
+      throw new api.ApiError('Les données ski reçues sont incomplètes.', 502);
+    }
+    state.ski = { station, data };
+    state.loading = false;
+    render({ animate: true });
+    if (station) updateScene(data[1]);
+    announce(station ? `Conditions de ski à ${station.name}.` : 'Conditions de ski des Pyrénées.');
+    scrollToTop(false);
+  } catch (error) {
+    if (token !== state.loadToken) return;
+    state.loading = false;
+    state.error = error;
+    renderError(error);
+  }
 }
 
 function handleDocumentClick(event) {
@@ -153,6 +224,10 @@ function handleAction(element) {
     case 'retry':
       retryCurrent();
       break;
+    case 'ski-filter':
+      state.skiFilter = element.dataset.filter === 'npy' ? 'npy' : 'all';
+      render();
+      break;
     case 'retry-favorites':
       loadFavorites({ quiet: false });
       break;
@@ -174,7 +249,7 @@ function applyUnits(units) {
   state.units = units;
   writeUnits(units);
   syncUnitButtons();
-  if (state.weather) render({ animate: false });
+  if (state.view === 'ski' ? state.ski : state.weather) render({ animate: false });
 }
 
 function syncUnitButtons() {
@@ -193,6 +268,11 @@ async function loadPlace(place, { initial = false, silent = false, userInitiated
   }
 
   if (userInitiated) state.userNavToken += 1;
+  if (userInitiated && location.hash) {
+    history.replaceState(null, '', location.pathname);
+    syncNav(false);
+  }
+  state.view = 'weather';
 
   const token = ++state.loadToken;
   state.lastAttempt = normalized;
@@ -252,7 +332,7 @@ async function loadPlace(place, { initial = false, silent = false, userInitiated
 
 function render({ animate = false } = {}) {
   const previousScroll = content.querySelector('.hourly-scroll')?.scrollLeft ?? 0;
-  content.innerHTML = weatherView(state);
+  content.innerHTML = state.view === 'ski' ? skiHtml() : weatherView(state);
   content.setAttribute('aria-busy', 'false');
   content.classList.remove('is-entering');
 
@@ -261,6 +341,13 @@ function render({ animate = false } = {}) {
     content.classList.add('is-entering');
     window.clearTimeout(enterTimer);
     enterTimer = window.setTimeout(() => content.classList.remove('is-entering'), 1_250);
+  }
+
+  if (state.view === 'ski') {
+    const { station } = state.ski;
+    footerUpdated.textContent = 'Neige au sol : estimation du modèle Open-Meteo, pas le bulletin officiel des stations.';
+    document.title = `${station ? station.name : 'Spécial ski Pyrénées'} — Bellamy Météo`;
+    return;
   }
 
   const current = state.weather?.current;
@@ -277,6 +364,13 @@ function render({ animate = false } = {}) {
     const scroller = content.querySelector('.hourly-scroll');
     if (scroller && previousScroll > 0) scroller.scrollLeft = previousScroll;
   });
+}
+
+function skiHtml() {
+  const { station, data } = state.ski;
+  return station
+    ? skiStationView({ station, data, units: state.units })
+    : skiListView({ data, filter: state.skiFilter, units: state.units });
 }
 
 function showSkeleton() {
@@ -317,6 +411,10 @@ function errorMessage(error) {
 
 function retryCurrent() {
   if (state.loading) return;
+  if (state.view === 'ski') {
+    route();
+    return;
+  }
   loadPlace(state.lastAttempt || DEFAULT_PLACE, { userInitiated: true });
 }
 
@@ -494,7 +592,9 @@ function handleOnline() {
   updateNetworkStatus();
   showToast('Connexion rétablie.');
   if (state.loading) return;
-  if (state.error) {
+  if (state.view === 'ski') {
+    if (state.error) route();
+  } else if (state.error) {
     loadPlace(state.lastAttempt || DEFAULT_PLACE, { userInitiated: true });
   } else if (state.place) {
     loadPlace(state.place, { silent: true });

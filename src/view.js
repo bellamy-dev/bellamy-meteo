@@ -134,7 +134,7 @@ function closeGlyph() {
   </svg>`;
 }
 
-function statCard({ label, icon, main, sub, footer = '', modifier = '' }) {
+export function statCard({ label, icon, main, sub, footer = '', modifier = '' }) {
   return `<article class="stat-card ${modifier}">
     <div class="stat-card__head">
       <span>${label}</span>
@@ -146,7 +146,7 @@ function statCard({ label, icon, main, sub, footer = '', modifier = '' }) {
   </article>`;
 }
 
-function valueWithUnit(value, unit) {
+export function valueWithUnit(value, unit) {
   return `<span class="stat-card__value">${value}<span class="stat-card__unit">${unit}</span></span>`;
 }
 

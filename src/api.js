@@ -77,3 +77,7 @@ export function addCity(city) {
 export function removeCity(id) {
   return request(`/api/cities?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
+
+export function getSki(station) {
+  return request(station ? `/api/ski?station=${encodeURIComponent(station)}` : '/api/ski');
+}

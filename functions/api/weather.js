@@ -1,11 +1,4 @@
-import {
-  CACHE_SECONDS,
-  apiError,
-  cacheMatch,
-  cachePut,
-  coordinateFromQuery,
-  fetchUpstream,
-} from './_lib.js';
+import { apiError, coordinateFromQuery, proxyJson } from './_lib.js';
 
 const FORECAST_ENDPOINT = 'https://api.open-meteo.com/v1/forecast';
 
@@ -41,38 +34,5 @@ export async function onRequestGet(context) {
   upstream.searchParams.set('wind_speed_unit', 'kmh');
   upstream.searchParams.set('precipitation_unit', 'mm');
 
-  const cacheKey = upstream.toString();
-  const cached = await cacheMatch(context, cacheKey);
-  if (cached) return cached;
-
-  let upstreamResponse;
-  try {
-    upstreamResponse = await fetchUpstream(upstream);
-  } catch {
-    return apiError(502, 'Le service météo est momentanément indisponible.');
-  }
-
-  if (!upstreamResponse.ok) {
-    return apiError(502, 'Le service météo est momentanément indisponible.');
-  }
-
-  let raw;
-  try {
-    raw = await upstreamResponse.text();
-    JSON.parse(raw);
-  } catch {
-    return apiError(502, 'Réponse du service météo invalide.');
-  }
-
-  const response = new Response(raw, {
-    status: 200,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': `public, max-age=${CACHE_SECONDS}`,
-      'x-content-type-options': 'nosniff',
-    },
-  });
-
-  cachePut(context, cacheKey, response);
-  return response;
+  return proxyJson(context, upstream);
 }

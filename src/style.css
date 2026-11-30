@@ -2279,7 +2279,7 @@ body[data-scene="fog"] .fog {
   }
 
   .brand { grid-area: brand; }
-  .units { grid-area: units; }
+  .topbar__end { grid-area: units; }
   .search {
     grid-area: search;
     justify-self: stretch;
@@ -2600,4 +2600,216 @@ body[data-scene="fog"] .fog {
   .scene__grain {
     display: none;
   }
+}
+
+/* ————— Spécial ski ————— */
+.topbar__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+a.units__button {
+  align-items: center;
+  text-decoration: none;
+}
+
+.ski-filter {
+  margin-top: 18px;
+}
+
+.ski-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 10px;
+}
+
+.ski-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 17px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035)),
+    rgba(8, 20, 34, 0.16);
+  backdrop-filter: blur(22px) saturate(1.22);
+  -webkit-backdrop-filter: blur(22px) saturate(1.22);
+  transition: transform 200ms var(--ease), border-color 200ms ease;
+}
+
+.ski-card:hover,
+.ski-card:focus-within {
+  border-color: rgba(255, 255, 255, 0.32);
+  transform: translateY(-2px);
+}
+
+/* Toute la carte est cliquable ; les liens webcams passent au-dessus. */
+.ski-card__link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.ski-card__cam {
+  position: relative;
+  z-index: 2;
+}
+
+.ski-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ski-card__name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.ski-card__area {
+  margin: 3px 0 0;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.ski-card__icon .wx-icon {
+  width: 42px;
+  height: 42px;
+}
+
+.ski-card__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.ski-card__facts strong {
+  color: var(--text);
+}
+
+.snow-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.snow-bars__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.snow-bars__value {
+  min-height: 13px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.snow-bars__track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 46px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.snow-bars__fill {
+  width: 100%;
+  background: linear-gradient(180deg, #f4fbff, #9fd4ff);
+  border-radius: 7px 7px 0 0;
+}
+
+.snow-bars__fill.is-blizzard {
+  background: linear-gradient(180deg, #ffd0d0, #ff7a7a);
+}
+
+.snow-bars__label {
+  color: var(--faint);
+  font-size: 9.5px;
+}
+
+.ski-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.ski-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.ski-badge--npy { background: rgba(255, 213, 122, 0.22); color: #ffe3a6; }
+.ski-badge--blizzard { background: rgba(255, 99, 99, 0.3); color: #ffd6d6; }
+.ski-badge--storm { background: rgba(255, 150, 80, 0.28); color: #ffe0c7; }
+.ski-badge--powder,
+.ski-badge--snow { background: rgba(159, 212, 255, 0.28); color: #e6f5ff; }
+.ski-badge--sunny { background: rgba(255, 213, 122, 0.25); color: #fff1cc; }
+
+.ski-back {
+  color: inherit;
+}
+
+.ski-actions {
+  margin: 16px 0 0;
+}
+
+.ski-days {
+  display: grid;
+}
+
+.ski-day {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.2fr) 40px minmax(90px, 1.2fr) 1fr 1fr minmax(90px, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 13px;
+}
+
+.ski-day:first-child { border-top: 0; }
+
+.ski-day small {
+  display: block;
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.ski-day__temp,
+.ski-day__wind { color: var(--muted); }
+
+.hour-card.is-blizzard {
+  border-color: rgba(255, 120, 120, 0.6);
+}
+
+@media (max-width: 679px) {
+  .ski-day {
+    grid-template-columns: 1fr 34px 1fr auto;
+  }
+  .ski-day__wind,
+  .ski-day__temp { display: none; }
 }

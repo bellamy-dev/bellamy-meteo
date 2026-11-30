@@ -122,3 +122,41 @@ export function cachePut(context, key, response) {
     // Le cache est un bonus : la réponse reste valide sans lui.
   }
 }
+
+/** Relaie une réponse JSON Open-Meteo, avec cache edge et erreurs propres. */
+export async function proxyJson(context, upstream) {
+  const cacheKey = upstream.toString();
+  const cached = await cacheMatch(context, cacheKey);
+  if (cached) return cached;
+
+  let upstreamResponse;
+  try {
+    upstreamResponse = await fetchUpstream(upstream);
+  } catch {
+    return apiError(502, 'Le service météo est momentanément indisponible.');
+  }
+
+  if (!upstreamResponse.ok) {
+    return apiError(502, 'Le service météo est momentanément indisponible.');
+  }
+
+  let raw;
+  try {
+    raw = await upstreamResponse.text();
+    JSON.parse(raw);
+  } catch {
+    return apiError(502, 'Réponse du service météo invalide.');
+  }
+
+  const response = new Response(raw, {
+    status: 200,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': `public, max-age=${CACHE_SECONDS}`,
+      'x-content-type-options': 'nosniff',
+    },
+  });
+
+  cachePut(context, cacheKey, response);
+  return response;
+}
